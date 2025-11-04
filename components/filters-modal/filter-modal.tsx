@@ -4,11 +4,15 @@ import { FilterModalProvider } from "./filter-modal-context";
 
 interface FilterModalProps {
   children: ReactNode;
+  onClose?: () => void;
 }
 
-export const FilterModal: React.FC<FilterModalProps> = ({ children }) => {
+export const FilterModal: React.FC<FilterModalProps> = ({
+  children,
+  onClose,
+}) => {
   return (
-    <FilterModalProvider>
+    <FilterModalProvider onClose={onClose}>
       <FilterModalInternal>{children}</FilterModalInternal>
     </FilterModalProvider>
   );

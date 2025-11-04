@@ -95,7 +95,10 @@ export const LoginForm: React.FC = () => {
         <Text style={styles.errorText}>{errors.password.message}</Text>
       )}
 
-      <TouchableOpacity style={styles.forgotButton}>
+      <TouchableOpacity
+        style={styles.forgotButton}
+        onPress={() => router.push(ROUTES["RECOVERY_PASSWORD"])}
+      >
         <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
 

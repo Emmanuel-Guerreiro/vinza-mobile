@@ -39,9 +39,7 @@ export async function getEventos(
   return response.json();
 }
 
-export async function findCategoriasEventos(): Promise<
-  PaginatedResponse<CategoriaEvento>
-> {
+export async function findCategoriasEventos(): Promise<CategoriaEvento[]> {
   const response = await apiFetch(CATEGORIA_EVENTOS_QUERY_KEY);
   return response.json();
 }

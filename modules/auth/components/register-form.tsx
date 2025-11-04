@@ -4,6 +4,7 @@ import { BorderRadius, Spacing } from "@/constants/spacing";
 import { useSession } from "@/lib/context";
 import { TermsModal } from "@/modules/auth/components/terms-modal";
 import { RegisterRequestSchema } from "@/modules/auth/types";
+import { MaterialIcons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -19,7 +20,8 @@ import { z } from "zod";
 
 // Extend RegisterRequestSchema to include confirmPassword and match password
 const RegisterFormSchema = RegisterRequestSchema.omit({
-  name: true,
+  nombre: true,
+  apellido: true,
 })
   .extend({
     confirmPassword: z.string().min(1, "Confirma tu contraseña"),
@@ -38,6 +40,7 @@ export const RegisterForm: React.FC = () => {
   const {
     control,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting, isValid },
   } = useForm({
     resolver: zodResolver(RegisterFormSchema),
@@ -49,10 +52,13 @@ export const RegisterForm: React.FC = () => {
     mode: "onChange",
   });
 
+  const password = watch("password");
+
   const onSubmit = async (data: RegisterFormData) => {
     await signUp({
       email: data.email,
-      name: data.email,
+      nombre: "",
+      apellido: "",
       password: data.password,
     });
     router.replace(ROUTES["VALIDATE"]);
@@ -99,10 +105,85 @@ export const RegisterForm: React.FC = () => {
             />
           )}
         />
-        {errors.password && (
-          <Text style={styles.errorText}>{errors.password.message}</Text>
+        {password && (
+          <View style={styles.passwordRequirements}>
+            <View style={styles.requirementRow}>
+              <MaterialIcons
+                name={password.length >= 8 ? "check" : "close"}
+                size={16}
+                color={password.length >= 8 ? "#22C55E" : "#EF4444"}
+              />
+              <Text
+                style={[
+                  styles.requirementText,
+                  password.length >= 8 && styles.requirementTextMet,
+                ]}
+              >
+                Al menos 8 caracteres
+              </Text>
+            </View>
+            <View style={styles.requirementRow}>
+              <MaterialIcons
+                name={/[A-Z]/.test(password) ? "check" : "close"}
+                size={16}
+                color={/[A-Z]/.test(password) ? "#22C55E" : "#EF4444"}
+              />
+              <Text
+                style={[
+                  styles.requirementText,
+                  /[A-Z]/.test(password) && styles.requirementTextMet,
+                ]}
+              >
+                Al menos una mayúscula
+              </Text>
+            </View>
+            <View style={styles.requirementRow}>
+              <MaterialIcons
+                name={/[a-z]/.test(password) ? "check" : "close"}
+                size={16}
+                color={/[a-z]/.test(password) ? "#22C55E" : "#EF4444"}
+              />
+              <Text
+                style={[
+                  styles.requirementText,
+                  /[a-z]/.test(password) && styles.requirementTextMet,
+                ]}
+              >
+                Al menos una minúscula
+              </Text>
+            </View>
+            <View style={styles.requirementRow}>
+              <MaterialIcons
+                name={/[0-9]/.test(password) ? "check" : "close"}
+                size={16}
+                color={/[0-9]/.test(password) ? "#22C55E" : "#EF4444"}
+              />
+              <Text
+                style={[
+                  styles.requirementText,
+                  /[0-9]/.test(password) && styles.requirementTextMet,
+                ]}
+              >
+                Al menos un número
+              </Text>
+            </View>
+            <View style={styles.requirementRow}>
+              <MaterialIcons
+                name={/[^A-Za-z0-9]/.test(password) ? "check" : "close"}
+                size={16}
+                color={/[^A-Za-z0-9]/.test(password) ? "#22C55E" : "#EF4444"}
+              />
+              <Text
+                style={[
+                  styles.requirementText,
+                  /[^A-Za-z0-9]/.test(password) && styles.requirementTextMet,
+                ]}
+              >
+                Al menos un caracter especial
+              </Text>
+            </View>
+          </View>
         )}
-
         <Text style={[styles.label, { marginTop: Spacing.lg }]}>
           Repetir contraseña
         </Text>
@@ -182,6 +263,22 @@ const styles = StyleSheet.create({
     color: "#FF3B30",
     fontSize: 12,
     marginTop: Spacing.xs,
+  },
+  passwordRequirements: {
+    marginTop: Spacing.sm,
+    gap: Spacing.xs,
+  },
+  requirementRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
+  requirementText: {
+    color: Colors.light.text.secondary,
+    fontSize: 12,
+  },
+  requirementTextMet: {
+    color: Colors.light.text.primary,
   },
   termsButton: {
     marginTop: Spacing.xl,

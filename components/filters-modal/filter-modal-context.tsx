@@ -13,16 +13,21 @@ const FilterModalContext = createContext<FilterModalContextType | undefined>(
 interface FilterModalProviderProps {
   children: ReactNode;
   initialState?: boolean;
+  onClose?: () => void;
 }
 
 export const FilterModalProvider: React.FC<FilterModalProviderProps> = ({
   children,
   initialState,
+  onClose,
 }) => {
   const [isVisible, setIsVisible] = useState(initialState ?? false);
 
   const openModal = () => setIsVisible(true);
-  const closeModal = () => setIsVisible(false);
+  const closeModal = () => {
+    setIsVisible(false);
+    onClose?.();
+  };
 
   return (
     <FilterModalContext.Provider value={{ isVisible, openModal, closeModal }}>

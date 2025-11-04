@@ -9,7 +9,7 @@ import {
 } from "@/modules/evento/api";
 import { EventCard } from "@/modules/evento/components/card";
 import { EstadoEventoEnum, Evento, EventoParams } from "@/modules/evento/types";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,14 +25,13 @@ import { EventosFilters } from "./filters";
 
 const defaultFilters: EventoParams = {
   page: 1,
-  limit: 10,
-  nombre: "",
+  limit: 1e9,
   fechaDesde: new Date().toISOString(),
 };
 
 export function EventoHomePage() {
   const [filters, setFilters] = useState<EventoParams>(defaultFilters);
-
+  const queryClient = useQueryClient();
   const { data: estado } = useQuery({
     queryKey: [ESTADO_EVENTOS_QUERY_KEY, EstadoEventoEnum.ACTIVO],
     queryFn: () =>
@@ -43,7 +42,7 @@ export function EventoHomePage() {
       }),
   });
 
-  const { data, isLoading, isFetching, refetch } = useInfiniteQuery({
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: [
       EVENTO_QUERY_KEY,
       {
@@ -59,21 +58,28 @@ export function EventoHomePage() {
         ...filters,
         estadoId: estado?.id,
       }),
-    getNextPageParam: (lastPage) =>
-      lastPage.meta.currentPage === lastPage.meta.totalPages
-        ? undefined
-        : lastPage.meta.currentPage + 1,
-    initialPageParam: 1,
     enabled: !!estado,
   });
 
-  const eventosItems = useMemo(
-    () => data?.pages.flatMap((page) => page.items),
-    [data?.pages?.length],
-  );
+  const eventosItems = useMemo(() => {
+    return data?.items ?? [];
+  }, [JSON.stringify(data?.items), JSON.stringify(filters)]);
 
   const handleFilterConfirm = (newFilters: EventoFilterFormData) => {
-    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setFilters((prev) => ({
+      ...prev,
+      ...newFilters,
+      fechaDesde: newFilters.fechaDesde?.toISOString(),
+      fechaHasta: newFilters.fechaHasta?.toISOString(),
+    }));
+  };
+
+  const resetFilters = async () => {
+    setFilters(defaultFilters);
+    await queryClient.invalidateQueries({
+      queryKey: [EVENTO_QUERY_KEY],
+      exact: false,
+    });
   };
 
   return (
@@ -85,10 +91,13 @@ export function EventoHomePage() {
               search={filters.nombre ?? ""}
               setSearch={(value) => setFilters({ ...filters, nombre: value })}
             />
-            <EventosFilters applyFilters={handleFilterConfirm} />
+            <EventosFilters
+              applyFilters={handleFilterConfirm}
+              currentFilters={filters}
+            />
           </View>
           {JSON.stringify(filters) !== JSON.stringify(defaultFilters) && (
-            <TouchableOpacity onPress={() => setFilters(defaultFilters)}>
+            <TouchableOpacity onPress={resetFilters}>
               <Text style={styles.clearFiltersButton}>Limpiar filtros</Text>
             </TouchableOpacity>
           )}
