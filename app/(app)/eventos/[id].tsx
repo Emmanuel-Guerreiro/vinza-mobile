@@ -9,18 +9,22 @@ import { EventCard } from "@/modules/evento/components/card";
 import { EstadoInstanciaEventoEnum, Evento } from "@/modules/evento/types";
 import { getRecorridos, RECORRIDOS_QUERY_KEY } from "@/modules/recorridos/api";
 import { EstadoRecorridoEnum } from "@/modules/recorridos/types";
+import { MaterialIcons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 import {
+  Dimensions,
   Image,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import Carousel from "react-native-reanimated-carousel";
 
 export default function EventoScreen() {
   const { id } = useLocalSearchParams();
@@ -28,6 +32,7 @@ export default function EventoScreen() {
   const [selectedInstanciaId, setSelectedInstanciaId] = useState<number | null>(
     null,
   );
+  const [carouselIndex, setCarouselIndex] = useState(0);
 
   const { data: recorridos } = useQuery({
     queryKey: [
@@ -60,6 +65,11 @@ export default function EventoScreen() {
 
   const isRecurrente = (evento?.recurrencias?.length ?? 0) > 1;
   const hasRecorridos = (recorridos?.items?.length ?? 0) > 0;
+  const hasMultipleImages = (evento?.multimedia?.length ?? 0) > 1;
+  const fallbackImageUrl =
+    "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=300&fit=crop";
+
+  const screenWidth = Dimensions.get("window").width;
 
   const handleReservar = (instanciaId?: number) => {
     if (hasRecorridos) {
@@ -74,6 +84,22 @@ export default function EventoScreen() {
     }
   };
 
+  const handleOpenMap = () => {
+    const sucursal = evento?.sucursal;
+    if (!sucursal) return;
+
+    // If we have coordinates, use them for better accuracy
+    if (sucursal.latitude && sucursal.longitude) {
+      const url = `https://www.google.com/maps/search/?api=1&query=${sucursal.latitude},${sucursal.longitude}`;
+      Linking.openURL(url);
+    } else if (sucursal.direccion) {
+      // Otherwise, use the address
+      const encodedAddress = encodeURIComponent(sucursal.direccion);
+      const url = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
+      Linking.openURL(url);
+    }
+  };
+
   if (isLoadingEvento) {
     return (
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -85,34 +111,119 @@ export default function EventoScreen() {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={styles.content}>
-        <Text style={styles.eventoName}>{evento?.nombre}</Text>
-        <View style={styles.bodegaImageContainer}>
+      <View style={styles.bodegaImageContainer}>
+        {hasMultipleImages && evento?.multimedia ? (
+          <>
+            <Carousel
+              width={screenWidth}
+              height={200}
+              data={evento.multimedia}
+              renderItem={({ item }) => (
+                <Image
+                  source={{
+                    uri: item.url ?? fallbackImageUrl,
+                  }}
+                  style={styles.bodegaImage}
+                  resizeMode="cover"
+                />
+              )}
+              loop={false}
+              autoPlay={false}
+              onSnapToItem={(index) => setCarouselIndex(index)}
+            />
+            <View style={styles.paginationContainer}>
+              {evento.multimedia.map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.paginationDot,
+                    index === carouselIndex && styles.paginationDotActive,
+                  ]}
+                />
+              ))}
+            </View>
+          </>
+        ) : (
           <Image
             source={{
-              uri:
-                evento?.multimedia?.[0]?.url ??
-                "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=300&fit=crop",
+              uri: evento?.multimedia?.[0]?.url ?? fallbackImageUrl,
             }}
             style={styles.bodegaImage}
-            resizeMode="contain"
+            resizeMode="cover"
           />
-        </View>
-        {/**Update to the case with the recurrencias */}
+        )}
+      </View>
+      <View style={styles.content}>
         <View style={styles.eventoInfo}>
-          <Text>Tipo evento: {isRecurrente ? "Recurrente" : "Único"}</Text>
-          <Text>Precio: {evento?.precio}</Text>
-          <Text style={styles.ratingContainer}>
-            Calificacion: {evento?.valoracionMedia?.[0]?.valor_medio}
-            <IconSymbol name="star.fill" size={12} color="#FFD700" />{" "}
-          </Text>
-          <Text>Dirección: {evento?.sucursal?.direccion}</Text>
-          {/* <View style={styles.statusContainer}>
-            <Text style={styles.statusLabel}>Estado:</Text>
-            <EventStatusBadge
-              estado={evento?.estado?.nombre as EstadoEventoEnum}
-            />
-          </View> */}
+          <Text style={styles.eventoName}>{evento?.nombre}</Text>
+          <Text style={styles.eventoDescription}>{evento?.descripcion}</Text>
+          {/* Top Row: Tipo and Calificación */}
+          <View style={styles.infoTopRow}>
+            <View style={styles.infoSection}>
+              <View style={styles.infoHeader}>
+                <MaterialIcons name="bolt" size={20} color="#FF8C00" />
+                <Text style={styles.infoLabel}>TIPO</Text>
+              </View>
+              <Text style={styles.infoValue}>
+                {isRecurrente ? "Recurrente" : "Único"}
+              </Text>
+            </View>
+
+            <View style={styles.infoSection}>
+              <View style={styles.infoHeader}>
+                <MaterialIcons name="star-outline" size={20} color="#FF8C00" />
+                <Text style={styles.infoLabel}>CALIFICACIÓN</Text>
+              </View>
+              <View style={styles.ratingValueContainer}>
+                <Text style={styles.infoValue}>
+                  {evento?.valoracionMedia?.[0]?.valor_medio ?? "N/A"}
+                </Text>
+                <IconSymbol name="star.fill" size={12} color="#FFD700" />
+              </View>
+            </View>
+          </View>
+
+          {/* Divider */}
+          <View style={styles.divider} />
+
+          {/* Precio Section */}
+          <View style={styles.infoSection}>
+            <View style={styles.infoHeader}>
+              <MaterialIcons name="attach-money" size={20} color="#22C55E" />
+              <Text style={styles.infoLabel}>PRECIO</Text>
+            </View>
+            <Text style={styles.priceValue}>
+              $
+              {evento?.precio
+                ? evento.precio.toLocaleString("es-AR", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                : "0.00"}
+            </Text>
+            <Text style={styles.priceSubtext}>por persona</Text>
+          </View>
+
+          {/* Divider */}
+          <View style={styles.divider} />
+
+          {/* Dirección Section */}
+          <View style={styles.infoSection}>
+            <View style={styles.infoHeader}>
+              <MaterialIcons name="location-on" size={20} color="#EF4444" />
+              <Text style={styles.infoLabel}>DIRECCIÓN</Text>
+            </View>
+            <Text style={styles.infoValue}>
+              {evento?.sucursal?.direccion ?? "Dirección no disponible"}
+            </Text>
+            <TouchableOpacity
+              style={styles.mapLink}
+              onPress={handleOpenMap}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.mapLinkText}>Ver en mapa →</Text>
+            </TouchableOpacity>
+          </View>
         </View>
         {!isRecurrente && (
           <View style={styles.buttonsContainer}>
@@ -146,7 +257,7 @@ export default function EventoScreen() {
               {evento?.instancias
                 ?.filter(
                   (instancia) =>
-                    instancia.estado.nombre ===
+                    instancia?.estado?.nombre ===
                     EstadoInstanciaEventoEnum.ACTIVA,
                 )
                 ?.map((item, index) => (
@@ -222,10 +333,8 @@ const styles = StyleSheet.create({
     flex: 1,
     display: "flex",
     flexDirection: "column",
-    gap: Spacing.xl,
   },
   content: {
-    paddingTop: 75,
     display: "flex",
     flexDirection: "column",
     gap: Spacing.xl,
@@ -235,16 +344,81 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "bold",
     color: Colors.light.text.primary,
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  eventoDescription: {
+    fontSize: 16,
+    color: Colors.light.text.secondary,
+    marginBottom: Spacing.lg,
   },
   eventoInfo: {
     marginBottom: Spacing.sm,
-    backgroundColor: Colors.light.gray.primary,
-    padding: Spacing.md,
-    borderRadius: 10,
+    backgroundColor: Colors.light.white,
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.xl,
     display: "flex",
     flexDirection: "column",
-    gap: Spacing.sm,
+    ...Shadows.sm,
+    marginTop: 20,
+  },
+  infoTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: Spacing.md,
+  },
+  infoSection: {
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: Spacing.xs,
+  },
+  infoHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    marginBottom: Spacing.xs,
+  },
+  infoLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: Colors.light.text.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  infoValue: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: Colors.light.text.primary,
+  },
+  ratingValueContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
+  priceValue: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: Colors.light.text.primary,
+    marginTop: Spacing.xs,
+  },
+  priceSubtext: {
+    fontSize: 12,
+    color: Colors.light.text.secondary,
+    marginTop: Spacing.xs,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.light.gray.secondary,
+    marginVertical: Spacing.md,
+  },
+  mapLink: {
+    alignSelf: "flex-end",
+    marginTop: Spacing.sm,
+  },
+  mapLinkText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: Colors.light.primary,
   },
   ratingContainer: {
     display: "flex",
@@ -256,13 +430,34 @@ const styles = StyleSheet.create({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    width: "100%",
   },
   bodegaImage: {
     width: "100%",
     height: "auto",
     aspectRatio: 16 / 9,
     objectFit: "cover",
-    borderRadius: 10,
+  },
+  paginationContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: Spacing.xs,
+    marginTop: Spacing.sm,
+  },
+  paginationDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.light.text.secondary,
+    opacity: 0.4,
+  },
+  paginationDotActive: {
+    backgroundColor: Colors.light.primary,
+    opacity: 1,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   buttonsContainer: {
     flexDirection: "row",

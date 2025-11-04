@@ -71,6 +71,10 @@ function RootNavigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="auth" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="recovery-password"
+          options={{ headerShown: false }}
+        />
       </Stack.Protected>
       {/* Protected routes - only accessible when authenticated */}
       <Stack.Protected guard={!!session}>

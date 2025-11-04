@@ -1,11 +1,14 @@
 import z from "zod";
-import { BodegaParamsSchema } from "./schemas";
+import { Multimedia } from "../evento/types";
+import { BodegaFilterSchema, BodegaParamsSchema } from "./schemas";
 
 export interface Bodega {
   id: number;
   nombre: string;
   descripcion: string;
   sucursales?: Sucursal[];
+  telefono: string;
+  multimedia?: Multimedia[];
 }
 
 export interface Sucursal {
@@ -21,3 +24,4 @@ export interface Sucursal {
 }
 
 export type BodegaParams = z.infer<typeof BodegaParamsSchema>;
+export type BodegaFilterFormData = z.infer<typeof BodegaFilterSchema>;

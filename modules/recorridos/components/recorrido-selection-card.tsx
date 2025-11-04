@@ -13,17 +13,34 @@ dayjs.locale("es");
 interface RecorridoSelectionCardProps {
   recorrido: Recorrido;
   onSelect: (recorridoId: number) => void;
+  peopleCount?: number;
+  eventoPrice?: number;
 }
 
 export function RecorridoSelectionCard({
   recorrido,
   onSelect,
+  peopleCount = 1,
+  eventoPrice = 0,
 }: RecorridoSelectionCardProps) {
   // Calculate date range and total days
   const { dateRange, totalDays, groupedReservas, totalCost } = React.useMemo(
     () => calculateRecorridoDataWithLimit(recorrido?.reservas || [], 2),
     [recorrido?.reservas],
   );
+
+  const eventoTotal = eventoPrice * peopleCount;
+  const newTotalCost = totalCost + eventoTotal;
+
+  // Extract multimedia URLs from reservas, same as recorrido-card.tsx
+  const multimedia = recorrido.reservas
+    .map(
+      (reserva) =>
+        reserva?.instanciaEvento?.evento?.multimedia?.[0]?.url ??
+        "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=300&fit=crop",
+    )
+    .filter((url) => url) // Remove any null/undefined URLs
+    .slice(0, 3); // Get up to 3 images
 
   return (
     <TouchableOpacity
@@ -32,24 +49,22 @@ export function RecorridoSelectionCard({
     >
       {/* Header Images */}
       <View style={styles.headerImages}>
-        {groupedReservas.slice(0, 3).map((dayGroup, index) => (
-          <View key={dayGroup.date} style={styles.imageContainer}>
+        {multimedia.map((imageUrl, index) => (
+          <View key={`image-${index}`} style={styles.imageContainer}>
             <Image
-              source={{
-                uri:
-                  dayGroup.reservas[0].instanciaEvento.evento?.multimedia?.[0]
-                    ?.url ?? "https://picsum.photos/200/150",
-              }}
+              source={{ uri: imageUrl }}
               style={styles.headerImage}
               resizeMode="cover"
             />
-            {index === 2 && groupedReservas.length > 3 && (
-              <View style={styles.moreImagesOverlay}>
-                <Text style={styles.moreImagesText}>
-                  +{groupedReservas.length - 3}
-                </Text>
-              </View>
-            )}
+            {index === 2 &&
+              multimedia.length === 3 &&
+              groupedReservas.length > 3 && (
+                <View style={styles.moreImagesOverlay}>
+                  <Text style={styles.moreImagesText}>
+                    +{groupedReservas.length - 3}
+                  </Text>
+                </View>
+              )}
           </View>
         ))}
       </View>
@@ -60,13 +75,48 @@ export function RecorridoSelectionCard({
       {/* Total Cost and Duration */}
       <View style={styles.totalSection}>
         <View style={styles.totalInfo}>
-          <Text style={styles.totalLabel}>Total:</Text>
-          <Text style={styles.totalAmount}>${totalCost.toLocaleString()}</Text>
+          <Text style={styles.totalLabel}>Total actual:</Text>
+          <Text style={styles.totalAmount}>
+            $
+            {totalCost.toLocaleString("es-AR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </Text>
         </View>
         <View style={styles.durationContainer}>
           <Text style={styles.durationText}>{totalDays} días</Text>
         </View>
       </View>
+
+      {/* New Total if Evento is Added */}
+      {eventoPrice > 0 && (
+        <View style={styles.newTotalSection}>
+          <View style={styles.newTotalInfo}>
+            <Text style={styles.newTotalLabel}>Nuevo total:</Text>
+            <Text style={styles.newTotalAmount}>
+              $
+              {newTotalCost.toLocaleString("es-AR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </Text>
+          </View>
+          <Text style={styles.eventoPriceText}>
+            + $
+            {eventoTotal.toLocaleString("es-AR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}{" "}
+            ({peopleCount} {peopleCount === 1 ? "persona" : "personas"} × $
+            {eventoPrice.toLocaleString("es-AR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+            )
+          </Text>
+        </View>
+      )}
 
       {/* Daily Activities */}
       <View style={styles.activitiesContainer}>
@@ -257,16 +307,41 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.light.text.secondary,
   },
+  newTotalSection: {
+    marginBottom: Spacing.md,
+    padding: Spacing.md,
+    backgroundColor: Colors.light.gray.primary,
+    borderRadius: 8,
+  },
+  newTotalInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.xs,
+  },
+  newTotalLabel: {
+    fontSize: 14,
+    fontWeight: FontWeights.semibold,
+    color: Colors.light.text.primary,
+    marginRight: Spacing.sm,
+  },
+  newTotalAmount: {
+    fontSize: 18,
+    fontWeight: FontWeights.bold,
+    color: Colors.light.primary,
+  },
+  eventoPriceText: {
+    fontSize: 12,
+    color: Colors.light.text.secondary,
+  },
   addButton: {
     backgroundColor: Colors.light.primary,
-    borderRadius: 8,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
+    borderRadius: 12,
+    paddingVertical: 16,
     alignItems: "center",
   },
   addButtonText: {
     color: Colors.light.white,
-    fontSize: 16,
-    fontWeight: FontWeights.medium,
+    fontSize: 18,
+    fontWeight: "bold",
   },
 });

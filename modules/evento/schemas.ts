@@ -37,6 +37,8 @@ export const EventoFilterSchema = z.object({
   precioMaximo: z.number().min(0).optional(),
   bodegaId: z.number().optional(),
   nombre: z.string().optional(),
+  fechaDesde: z.date().optional(),
+  fechaHasta: z.date().optional(),
 });
 
 export const createValoracionSchema = z.object({

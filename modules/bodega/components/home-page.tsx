@@ -3,64 +3,83 @@ import { Colors } from "@/constants/colors";
 import { Spacing } from "@/constants/spacing";
 import { BODERGA_QUERY_KEY, getBodegas } from "@/modules/bodega/api";
 import { BodegaCard } from "@/modules/bodega/components/card";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
   VirtualizedList,
 } from "react-native";
-import { Bodega } from "../types";
+import { Bodega, BodegaFilterFormData, BodegaParams } from "../types";
 import { BodegasFilters } from "./filters";
 
-export function BodegaHomePage() {
-  const [search, setSearch] = useState("");
+const defaultFilters: BodegaParams = {
+  page: 1,
+  limit: 1e9,
+};
 
-  const { data, isLoading, isFetching, refetch } = useInfiniteQuery({
+export function BodegaHomePage() {
+  const [filters, setFilters] = useState<BodegaParams>(defaultFilters);
+  const queryClient = useQueryClient();
+
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: [
       BODERGA_QUERY_KEY,
       {
-        page: 1,
-        limit: 10,
-        nombre: search,
+        ...defaultFilters,
+        ...filters,
       },
     ],
     queryFn: () =>
       getBodegas({
-        page: 1,
-        limit: 10,
-        nombre: search,
+        ...defaultFilters,
+        ...filters,
       }),
-    getNextPageParam: (lastPage) =>
-      lastPage.meta.currentPage === lastPage.meta.totalPages
-        ? undefined
-        : lastPage.meta.currentPage + 1,
-    initialPageParam: 1,
   });
 
-  const bodegasItems = useMemo(
-    () => data?.pages.flatMap((page) => page.items),
-    [data?.pages?.length],
-  );
+  const bodegasItems = useMemo(() => {
+    return data?.items ?? [];
+  }, [JSON.stringify(data?.items), JSON.stringify(filters)]);
 
-  const handleFilterConfirm = () => {
-    // Handle filter confirmation logic here
-    // TODO: Implement filter logic
+  const handleFilterConfirm = (newFilters: BodegaFilterFormData) => {
+    setFilters((prev) => ({ ...prev, ...newFilters }));
+  };
+
+  const resetFilters = async () => {
+    setFilters(defaultFilters);
+    await queryClient.invalidateQueries({
+      queryKey: [BODERGA_QUERY_KEY],
+      exact: false,
+    });
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.searchFiltersContainer}>
-          <SearchBar search={search} setSearch={setSearch} />
-          <BodegasFilters applyFilters={handleFilterConfirm} />
+        <View style={styles.searchFiltersContainerWrapper}>
+          <View style={styles.searchFiltersContainer}>
+            <SearchBar
+              search={filters.nombre ?? ""}
+              setSearch={(value) => setFilters({ ...filters, nombre: value })}
+            />
+            <BodegasFilters
+              applyFilters={handleFilterConfirm}
+              currentFilters={filters}
+            />
+          </View>
+          {JSON.stringify(filters) !== JSON.stringify(defaultFilters) && (
+            <TouchableOpacity onPress={resetFilters}>
+              <Text style={styles.clearFiltersButton}>Limpiar filtros</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
-        {isLoading && !data && <ActivityIndicator size="large" />}
-        {bodegasItems ? (
+        {isLoading && <ActivityIndicator size="large" />}
+        {bodegasItems && bodegasItems.length > 0 ? (
           <VirtualizedList
             data={bodegasItems}
             renderItem={({ item }: { item: Bodega }) => (
@@ -118,14 +137,25 @@ const styles = StyleSheet.create({
     color: "#333",
   },
   searchFiltersContainer: {
-    maxWidth: "90%",
+    maxWidth: "100%",
     flexDirection: "row",
-    justifyContent: "space-between",
     paddingVertical: Spacing.md,
     alignItems: "center",
-    gap: 10,
+    paddingRight: 10,
   },
-
+  searchFiltersContainerWrapper: {
+    paddingVertical: Spacing.md,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+  },
+  clearFiltersButton: {
+    fontSize: 16,
+    color: Colors.light.text.primary,
+    textAlign: "center",
+    marginTop: Spacing.md,
+    textDecorationLine: "underline",
+  },
   noResults: {
     fontSize: 16,
     color: Colors.light.text.secondary,

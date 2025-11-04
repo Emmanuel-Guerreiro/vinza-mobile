@@ -4,6 +4,8 @@ import {
   RegisterRequest,
   UserLogged,
   ValidateAccountRequest,
+  RecoveryPasswordRequest,
+  ResetPasswordData,
 } from "./types";
 
 export async function login(data: LoginRequest) {
@@ -30,11 +32,29 @@ export async function recoverPassword(email: string) {
   });
 }
 
+export async function recoveryPassword(data: RecoveryPasswordRequest) {
+  const response = await apiFetch("/auth/recovery-password", {
+    method: "POST",
+    body: JSON.stringify(data),
+    cache: "no-store",
+  });
+  return response.json() as Promise<{ message: string }>;
+}
+
 export async function resetPassword(token: string, password: string) {
   return apiFetch("/auth/reset-password", {
     method: "POST",
     body: JSON.stringify({ token, password }),
   });
+}
+
+export async function resetPasswordWithCode(data: ResetPasswordData) {
+  const response = await apiFetch("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(data),
+    cache: "no-store",
+  });
+  return response.json() as Promise<{ message: string }>;
 }
 
 export async function validateAccount(data: ValidateAccountRequest) {

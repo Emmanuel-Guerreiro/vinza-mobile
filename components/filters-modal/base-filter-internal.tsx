@@ -3,6 +3,7 @@ import { Spacing } from "@/constants/spacing";
 import React, { ReactNode } from "react";
 import {
   Modal,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   TouchableWithoutFeedback,
@@ -33,7 +34,15 @@ export const FilterModalInternal: React.FC<BaseFilterModalProps> = ({
         <TouchableWithoutFeedback onPress={closeModal}>
           <View style={styles.modalOverlay}>
             <TouchableWithoutFeedback onPress={() => {}}>
-              <View style={styles.modalContent}>{children}</View>
+              <View style={styles.modalContent}>
+                <ScrollView
+                  style={styles.scrollView}
+                  contentContainerStyle={styles.scrollViewContent}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {children}
+                </ScrollView>
+              </View>
             </TouchableWithoutFeedback>
           </View>
         </TouchableWithoutFeedback>
@@ -56,6 +65,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 40,
     minHeight: 300,
+    maxHeight: "90%",
+  },
+  scrollView: {},
+  scrollViewContent: {
+    paddingBottom: 20,
   },
   filterButton: {
     padding: Spacing["1"],

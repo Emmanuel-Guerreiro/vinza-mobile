@@ -13,6 +13,7 @@ export interface Evento {
   descripcion: string;
   cupo: string;
   precio: number;
+  duracion?: string;
   sucursal?: Sucursal;
   estado?: EstadoEvento;
   categoria?: CategoriaEvento;

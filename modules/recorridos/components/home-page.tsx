@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: Colors.light.text.primary,
     marginVertical: 16,
+    marginBottom: 20,
   },
   noResults: {
     fontSize: 16,

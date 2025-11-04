@@ -23,11 +23,35 @@ export const PasswordSchema = z
 export const RegisterRequestSchema = z.object({
   email: z.string().email("Email inválido"),
   password: PasswordSchema,
-  name: z.string().min(1, "Nombre requerido"),
+  nombre: z.string().min(1, "Nombre requerido").default(""),
+  apellido: z.string().min(1, "Apellido requerido").default(""),
 });
 
 export const RecoverPasswordRequestSchema = z.object({
   email: z.string().email("Email inválido"),
+});
+
+export const RecoveryPasswordSchema = z.object({
+  email: z
+    .string({
+      message: "El email es requerido",
+    })
+    .min(1, "El email es requerido")
+    .email("Debe ser un email válido"),
+});
+
+export const ResetPasswordSchema = z.object({
+  code: z
+    .string({
+      message: "El código es requerido",
+    })
+    .min(1, "El código es requerido")
+    .transform((val) => val.toUpperCase()),
+  password: z
+    .string({
+      message: "La contraseña es requerida",
+    })
+    .min(6, "La contraseña debe tener al menos 6 caracteres"),
 });
 
 export const ResetPasswordRequestSchema = z.object({
@@ -45,7 +69,9 @@ export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
 export type RecoverPasswordRequest = z.infer<
   typeof RecoverPasswordRequestSchema
 >;
+export type RecoveryPasswordRequest = z.infer<typeof RecoveryPasswordSchema>;
 export type ResetPasswordRequest = z.infer<typeof ResetPasswordRequestSchema>;
+export type ResetPasswordData = z.infer<typeof ResetPasswordSchema>;
 export type ValidateAccountRequest = z.infer<
   typeof ValidateAccountRequestSchema
 >;
