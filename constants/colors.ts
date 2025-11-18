@@ -11,12 +11,12 @@ export const Colors = {
     primary: tintColorLight,
     text: {
       primary: "#000000",
-      secondary: "#687076",
+      secondary: "#505559",
     },
     background: "#f5f5f5",
     tint: tintColorLight,
-    icon: "#687076",
-    tabIconDefault: "#687076",
+    icon: "#505559",
+    tabIconDefault: "#505559",
     tabIconSelected: tintColorLight,
     gray: {
       primary: "#DBDBDB",

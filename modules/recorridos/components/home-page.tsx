@@ -116,6 +116,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    paddingBottom: 80,
   },
   title: {
     fontSize: 24,

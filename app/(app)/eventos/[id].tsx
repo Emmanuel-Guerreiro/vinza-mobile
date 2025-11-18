@@ -157,7 +157,6 @@ export default function EventoScreen() {
         <View style={styles.eventoInfo}>
           <Text style={styles.eventoName}>{evento?.nombre}</Text>
           <Text style={styles.eventoDescription}>{evento?.descripcion}</Text>
-          {/* Top Row: Tipo and Calificación */}
           <View style={styles.infoTopRow}>
             <View style={styles.infoSection}>
               <View style={styles.infoHeader}>
@@ -176,9 +175,12 @@ export default function EventoScreen() {
               </View>
               <View style={styles.ratingValueContainer}>
                 <Text style={styles.infoValue}>
-                  {evento?.valoracionMedia?.[0]?.valor_medio ?? "N/A"}
+                  {evento?.valoracionMedia?.[0]?.valor_medio ??
+                    "Sin valoraciones aún"}
                 </Text>
-                <IconSymbol name="star.fill" size={12} color="#FFD700" />
+                {evento?.valoracionMedia?.[0]?.valor_medio && (
+                  <IconSymbol name="star.fill" size={12} color="#FFD700" />
+                )}
               </View>
             </View>
           </View>
@@ -310,7 +312,9 @@ export default function EventoScreen() {
             </View>
           </>
         )}
-        <Text style={styles.relatedTitle}>Mas eventos de esta bodega</Text>
+        {related?.items?.length && related.items.length > 0 && (
+          <Text style={styles.relatedTitle}>Mas eventos de esta bodega</Text>
+        )}
         <View style={styles.relatedContainer}>
           {related?.items?.map((evento: Evento) => (
             <EventCard key={evento.id} evento={evento} hideBodegaName />
