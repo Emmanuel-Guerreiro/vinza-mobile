@@ -21,6 +21,7 @@ type SessionContextType = {
   signOut: () => Promise<void>;
   validateAccount: (data: ValidateAccountRequest) => Promise<UserLogged>;
   updateSessionUserData: (data: UpdateUser) => void;
+  removePendingRating: (eventoId: number) => void;
 };
 
 const SessionContext = createContext<SessionContextType | null>(null);
@@ -85,6 +86,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     storageService.setSession({ ...session, ...data } as UserLogged);
   };
 
+  const removePendingRating = (eventoId: number) => {
+    if (!session) return;
+
+    const updatedSession = {
+      ...session,
+      calificacion_pendiente: session.calificacion_pendiente?.filter(
+        (cal) => cal.evento_id !== eventoId,
+      ),
+    };
+
+    setSession(updatedSession);
+    storageService.setSession(updatedSession);
+  };
+
   return (
     <SessionContext.Provider
       value={{
@@ -95,6 +110,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         signOut,
         validateAccount,
         updateSessionUserData,
+        removePendingRating,
       }}
     >
       {children}

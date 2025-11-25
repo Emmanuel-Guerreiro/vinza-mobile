@@ -106,6 +106,17 @@ export interface User {
   created_at?: Date;
 }
 
+export interface CalificacionPendiente {
+  evento_id: number;
+  evento_nombre: string;
+  evento_fecha: Date;
+  evento_hora: string;
+  evento_lugar: string;
+  evento_descripcion: string;
+  evento_imagen: string;
+}
+
 export type UserLogged = User & {
   token: string;
+  calificacion_pendiente?: CalificacionPendiente[];
 };
