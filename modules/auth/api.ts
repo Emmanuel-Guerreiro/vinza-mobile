@@ -1,11 +1,11 @@
 import { apiFetch } from "../../lib/api";
 import {
   LoginRequest,
+  RecoveryPasswordRequest,
   RegisterRequest,
+  ResetPasswordData,
   UserLogged,
   ValidateAccountRequest,
-  RecoveryPasswordRequest,
-  ResetPasswordData,
 } from "./types";
 
 export async function login(data: LoginRequest) {
@@ -70,4 +70,14 @@ export async function requestValidation(email: string) {
     method: "POST",
     body: JSON.stringify({ email }),
   });
+}
+
+export async function dismissNotification(eventoId: number): Promise<void> {
+  const response = await apiFetch(`/auth/notification/${eventoId}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error("Error al descartar la notificación");
+  }
 }

@@ -19,7 +19,7 @@ import { IconSymbol } from "./ui/IconSymbol";
 const WARNING_COLOR = "#F59E0B";
 
 export function PendingRatingsNotification() {
-  const { session } = useSession();
+  const { session, removePendingRating } = useSession();
   const pendingRatings = session?.calificacion_pendiente || [];
   const [isDismissed, setIsDismissed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -56,9 +56,21 @@ export function PendingRatingsNotification() {
     }
   }, [isExpanded]);
 
-  const handleDismiss = () => {
+  const handleDismiss = async () => {
     scaleY.value = withTiming(0, { duration: 250 });
     opacity.value = withTiming(0, { duration: 250 });
+
+    // Descartar todas las notificaciones pendientes
+    const dismissPromises = pendingRatings.map((rating) =>
+      removePendingRating(rating.evento_id),
+    );
+
+    try {
+      await Promise.all(dismissPromises);
+    } catch (error) {
+      console.error("Error al descartar notificaciones:", error);
+    }
+
     setTimeout(() => setIsDismissed(true), 250);
   };
 
@@ -99,9 +111,12 @@ export function PendingRatingsNotification() {
     return null;
   }
 
-  const handleNavigateToRating = (eventoId: number) => {
-    handleDismiss();
+  const handleNavigateToRating = async (eventoId: number) => {
+    scaleY.value = withTiming(0, { duration: 250 });
+    opacity.value = withTiming(0, { duration: 250 });
+
     setTimeout(() => {
+      setIsDismissed(true);
       router.push(`/(app)/puntuar/${eventoId}`);
     }, 300);
   };

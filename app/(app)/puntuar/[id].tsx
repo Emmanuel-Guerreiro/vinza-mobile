@@ -37,9 +37,9 @@ export default function PuntuarEventoScreen() {
 
   const puntuarMutation = useMutation({
     mutationFn: puntuarEvento,
-    onSuccess: (_, variables) => {
+    onSuccess: async (_, variables) => {
       // Remove pending rating from session
-      removePendingRating(variables.eventoId);
+      await removePendingRating(variables.eventoId);
       // Revalidate eventos query
       queryClient.invalidateQueries({ queryKey: [EVENTO_QUERY_KEY] });
       // Navigate to home
