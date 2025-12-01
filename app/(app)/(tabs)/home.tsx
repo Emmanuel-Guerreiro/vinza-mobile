@@ -1,4 +1,5 @@
 import { HomeTopBar } from "@/components/HomeTopBar";
+import { PendingRatingsNotification } from "@/components/pending-ratings-notification";
 import { Colors } from "@/constants/colors";
 import { BodegaHomePage } from "@/modules/bodega/components/home-page";
 import { EventoHomePage } from "@/modules/evento/components/home-page";
@@ -37,17 +38,20 @@ export default function HomeScreen() {
   }, [currentTab]);
 
   return (
-    <GestureDetector gesture={panGesture}>
-      <View style={styles.container}>
-        <HomeTopBar
-          setCurrentTab={(tab) =>
-            setCurrentTab(TABS.indexOf(tab as (typeof TABS)[number]))
-          }
-          current={TABS[currentTab]}
-        />
-        <RenderContent />
-      </View>
-    </GestureDetector>
+    <>
+      <PendingRatingsNotification />
+      <GestureDetector gesture={panGesture}>
+        <View style={styles.container}>
+          <HomeTopBar
+            setCurrentTab={(tab) =>
+              setCurrentTab(TABS.indexOf(tab as (typeof TABS)[number]))
+            }
+            current={TABS[currentTab]}
+          />
+          <RenderContent />
+        </View>
+      </GestureDetector>
+    </>
   );
 }
 

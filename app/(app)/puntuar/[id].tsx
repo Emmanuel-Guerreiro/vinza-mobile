@@ -1,6 +1,7 @@
 import { IconSymbol } from "@/components/ui/IconSymbol";
 import { Colors } from "@/constants/colors";
 import { Spacing } from "@/constants/spacing";
+import { useSession } from "@/lib/context";
 import {
   EVENTO_QUERY_KEY,
   getEventoByInstanciaId,
@@ -26,6 +27,7 @@ export default function PuntuarEventoScreen() {
   const { id } = useLocalSearchParams();
   const [selectedRating, setSelectedRating] = useState<number>(0);
   const queryClient = useQueryClient();
+  const { removePendingRating } = useSession();
 
   const { data: evento, isLoading } = useQuery({
     queryKey: [EVENTO_QUERY_KEY, INSTANCIA_QUERY_KEY, { id }],
@@ -35,7 +37,9 @@ export default function PuntuarEventoScreen() {
 
   const puntuarMutation = useMutation({
     mutationFn: puntuarEvento,
-    onSuccess: () => {
+    onSuccess: async (_, variables) => {
+      // Remove pending rating from session
+      await removePendingRating(variables.eventoId);
       // Revalidate eventos query
       queryClient.invalidateQueries({ queryKey: [EVENTO_QUERY_KEY] });
       // Navigate to home

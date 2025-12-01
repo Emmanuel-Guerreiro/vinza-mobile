@@ -1,4 +1,5 @@
 import {
+  dismissNotification,
   login,
   register,
   validateAccount as validate,
@@ -21,6 +22,7 @@ type SessionContextType = {
   signOut: () => Promise<void>;
   validateAccount: (data: ValidateAccountRequest) => Promise<UserLogged>;
   updateSessionUserData: (data: UpdateUser) => void;
+  removePendingRating: (eventoId: number) => Promise<void>;
 };
 
 const SessionContext = createContext<SessionContextType | null>(null);
@@ -85,6 +87,38 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     storageService.setSession({ ...session, ...data } as UserLogged);
   };
 
+  const removePendingRating = async (eventoId: number) => {
+    if (!session) return;
+
+    try {
+      // Llamar al endpoint para persistir el descarte
+      await dismissNotification(eventoId);
+
+      // Actualizar la sesión local
+      const updatedSession = {
+        ...session,
+        calificacion_pendiente: session.calificacion_pendiente?.filter(
+          (cal) => cal.evento_id !== eventoId,
+        ),
+      };
+
+      setSession(updatedSession);
+      storageService.setSession(updatedSession);
+    } catch (error) {
+      console.error("Error al descartar notificación:", error);
+      // Aún así actualizar localmente para mejorar UX
+      const updatedSession = {
+        ...session,
+        calificacion_pendiente: session.calificacion_pendiente?.filter(
+          (cal) => cal.evento_id !== eventoId,
+        ),
+      };
+
+      setSession(updatedSession);
+      storageService.setSession(updatedSession);
+    }
+  };
+
   return (
     <SessionContext.Provider
       value={{
@@ -95,6 +129,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         signOut,
         validateAccount,
         updateSessionUserData,
+        removePendingRating,
       }}
     >
       {children}
